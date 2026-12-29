@@ -219,6 +219,34 @@ class TestBundledNavidromeSteps:
         assert WizardStep.query.filter_by(server_type="plex").count() == 1
 
 
+class TestBundledUchiyomiSteps:
+    """An invitation to Uchiyomi has default steps for the invited user."""
+
+    def test_an_upgrade_adds_the_uchiyomi_steps(self, seed_from, session):
+        """An install that has steps of other servers gets the new server type."""
+        from app.services.wizard_seed import BASE_DIR
+
+        session.add(
+            WizardStep(
+                server_type="plex",
+                category="post_invite",
+                position=0,
+                title="Mine",
+                markdown="# Mine",
+            )
+        )
+        session.commit()
+        seed_from(BASE_DIR)
+
+        import_default_wizard_steps()
+
+        steps = WizardStep.query.filter_by(server_type="uchiyomi").all()
+        assert len(steps) == 3
+        assert all(step.title and step.markdown.strip() for step in steps)
+        assert all(step.category == "post_invite" for step in steps)
+        assert WizardStep.query.filter_by(server_type="plex").count() == 1
+
+
 class TestBundledCwngSteps:
     """An invitation to CWNG has default steps for the invited user."""
 
