@@ -248,6 +248,7 @@ _SERVER_TYPE_ORDER = (
     "romm",
     "komga",
     "kavita",
+    "uchiyomi",
 )
 
 # Product names that ``str.title()`` would misspell.

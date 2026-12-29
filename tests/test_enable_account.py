@@ -28,7 +28,7 @@ from tests.conftest import TestConfig
 from tests.expiry_helpers import add_expired_users
 
 HX = {"HX-Request": "true"}
-ENABLE_TYPES = ["audiobookshelf", "emby", "jellyfin", "romm"]
+ENABLE_TYPES = ["audiobookshelf", "emby", "jellyfin", "romm", "uchiyomi"]
 OTHER_TYPES = ["cwng", "drop", "kavita", "komga", "navidrome", "plex"]
 
 
@@ -41,11 +41,12 @@ def _response(status, body=None):
 
 
 class FakeServer:
-    """The user API of Jellyfin, Emby, Audiobookshelf and RomM.
+    """The user API of Jellyfin, Emby, Audiobookshelf, RomM and Uchiyomi.
 
-    RomM gets the state as JSON (PATCH) or as a form (PUT). The answer to a
-    change has the account and its state: RomM gives the account itself, and
-    Audiobookshelf gives it in "user".
+    RomM gets the state as JSON (PATCH) or as a form (PUT). Uchiyomi flips a
+    "disabled" flag. The answer to a change has the account and its state:
+    RomM gives the account itself, Audiobookshelf gives it in "user", and
+    Uchiyomi gives the updated account row.
 
     ``down`` is the answer to each request while the server is down: an error
     or a status. ``during`` runs in the middle of each change.
@@ -72,13 +73,17 @@ class FakeServer:
         if method == "PUT":
             self.enabled = data["enabled"] == "true"
         elif method != "DELETE":
-            self.enabled = json.get(
-                "isActive", json.get("enabled", not json.get("IsDisabled"))
-            )
+            if "disabled" in json:
+                self.enabled = not json["disabled"]
+            else:
+                self.enabled = json.get(
+                    "isActive", json.get("enabled", not json.get("IsDisabled"))
+                )
         account = {
             "id": self.calls[-1][1].rsplit("/", 1)[-1],
             "enabled": self.enabled,
             "isActive": self.enabled,
+            "disabled": not self.enabled,
         }
         return _response(200, {**account, "user": account})
 

@@ -28,6 +28,7 @@ EXPECTED = {
     "navidrome": "check_navidrome",
     "drop": "check_drop",
     "cwng": "check_cwng",
+    "uchiyomi": "check_uchiyomi",
 }
 
 

@@ -529,3 +529,30 @@ def check_cwng(url: str, token: str) -> tuple[bool, str]:
         return False, _("Connection to Calibre-Web NextGen timed out.")
     except Exception as e:
         return handle_connection_error(e, _("Calibre-Web NextGen"))
+
+
+def check_uchiyomi(url: str, token: str) -> tuple[bool, str]:
+    """Quick connectivity check for a Uchiyomi instance.
+
+    We perform a lightweight GET request to ``/api/admin/libraries`` which is
+    available to authenticated users with an ``admin``-scoped API token and
+    returns a list of libraries in JSON. When *token* is set we send it as an
+    ``Authorization: Bearer`` header.
+    """
+    try:
+        headers = {"Accept": "application/json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+
+        resp = outbound.get(
+            f"{url.rstrip('/')}/api/admin/libraries", headers=headers, timeout=10
+        )
+        if resp.status_code != 200:
+            raise ServerResponseError(resp.status_code, resp.url)
+        # Basic sanity check – ensure response is a dict with a "content" list
+        body = resp.json()
+        if not isinstance(body, dict) or "content" not in body:
+            raise ValueError("Unexpected Uchiyomi response format")
+        return True, ""
+    except Exception as e:
+        return handle_connection_error(e, _("Uchiyomi"))

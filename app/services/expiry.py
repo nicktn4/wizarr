@@ -25,7 +25,7 @@ _expiry_thread_lock = threading.Lock()
 # The server types whose client can enable an account again. Not the same as
 # get_server_disable_capabilities(): Kavita and Komga only lose their library
 # access, and enable_user() of their clients cannot give it back.
-ENABLE_SERVER_TYPES = frozenset({"audiobookshelf", "emby", "jellyfin", "romm"})
+ENABLE_SERVER_TYPES = frozenset({"audiobookshelf", "emby", "jellyfin", "romm", "uchiyomi"})
 
 
 def calculate_user_expiry(
@@ -351,6 +351,7 @@ def get_server_disable_capabilities() -> dict[str, bool]:
         "kavita": True,  # Removes library access
         "komga": True,  # Removes library access
         "romm": True,
+        "uchiyomi": True,  # The disabled flag suspends and restores
         "navidrome": False,  # Not supported
         "drop": False,  # Not supported
         "cwng": False,  # CWNG cannot disable accounts; expiry deletes them

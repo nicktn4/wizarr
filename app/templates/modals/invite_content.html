@@ -73,7 +73,7 @@
                   {{ toggle("allow_downloads", _("Allow Downloads"), checked=s.allow_downloads, value="true", id="allow_downloads_" ~ s.id) }}
                   {{ toggle("allow_live_tv", _("Allow Live TV Access"), checked=s.allow_live_tv, value="true", id="allow_live_tv_" ~ s.id) }}
                   {{ toggle("allow_mobile_uploads", _("Allow Mobile Uploads"), checked=s.allow_mobile_uploads, value="true", id="allow_mobile_uploads_" ~ s.id) }}
-                {% elif s.server_type in ["audiobookshelf", "komga", "cwng"] %}
+                {% elif s.server_type in ["audiobookshelf", "komga", "cwng", "uchiyomi"] %}
                   {{ toggle("allow_downloads", _("Allow Downloads"), checked=s.allow_downloads, value="true", id="allow_downloads_" ~ s.id) }}
                 {% endif %}
                 {# The libraries and the Plex filters of a server that is not
