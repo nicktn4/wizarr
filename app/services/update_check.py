@@ -1,7 +1,7 @@
 import json
 import os
 
-from packaging.version import parse as vparse
+from packaging.version import InvalidVersion, parse as vparse
 
 
 def get_app_version() -> str:
@@ -28,9 +28,12 @@ def check_update_available(current_version: str) -> bool:
     latest = _manifest().get("latest_version")
     if not latest:
         return False  # can't compare
-    return (
-        vparse(latest) > vparse(current_version) if current_version != "dev" else False
-    )
+    try:
+        return vparse(latest) > vparse(current_version)
+    except InvalidVersion:
+        # A non-PEP-440 APP_VERSION (e.g. a fork build label) must never
+        # crash the dashboard; treat it as "unknown, no update known".
+        return False
 
 
 def get_sponsors() -> list[dict]:

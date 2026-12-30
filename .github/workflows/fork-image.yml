@@ -73,4 +73,4 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            APP_VERSION=wizarr-custom-${{ github.sha }}
+            APP_VERSION=0.0.0+${{ github.sha }}
