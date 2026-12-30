@@ -138,6 +138,25 @@ def _empty_cwng(client):
     yield
 
 
+class _EmptyUchiyomiResp:
+    """A successful Uchiyomi user list with no accounts."""
+
+    status_code = 200
+    text = '{"content": []}'
+
+    def json(self):
+        return {"content": []}
+
+    def raise_for_status(self):
+        return None
+
+
+@contextmanager
+def _empty_uchiyomi(client):
+    client.get = lambda *args, **kwargs: _EmptyUchiyomiResp()
+    yield
+
+
 @contextmanager
 def _empty_navidrome(client):
     """Navidrome lists users over its native API, after a login."""
@@ -168,6 +187,7 @@ EMPTY_REMOTE = {
     "drop": _empty_http,
     "navidrome": _empty_navidrome,
     "cwng": _empty_cwng,
+    "uchiyomi": _empty_uchiyomi,
 }
 
 

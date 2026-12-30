@@ -146,15 +146,18 @@ class UchiyomiClient(RestApiMixin):
             "password": password,
             "role": "admin" if is_admin else "user",
         }
-        if not allow_downloads:
-            payload["perms"] = {"canDownload": False}
-
+        # The create schema has no permission field, so a download ban is
+        # applied afterwards with the PATCH field the schema documents.
         try:
             response = self.post("/api/admin/users", json=payload)
             data = response.json()
             user_id = data.get("id")
             if not user_id:
                 raise Exception("No user ID returned from server")
+            if not allow_downloads:
+                self.patch(
+                    f"/api/admin/users/{user_id}", json={"canDownload": False}
+                )
             return str(user_id)
         except requests.HTTPError as exc:
             # The server answers with the reason: a taken name (409), a weak
@@ -214,8 +217,9 @@ class UchiyomiClient(RestApiMixin):
     def update_user(self, user_id: str, updates: dict[str, Any]) -> dict[str, Any]:
         """Update a member through the admin API (PATCH /api/admin/users/:id).
 
-        Accepts the same field names the Uchiyomi admin route does:
-        ``username``, ``password``, ``disabled``, ``libraryIds``.
+        Accepts the field names the OpenAPI schema documents for
+        PATCH ``/api/admin/users/{id}``: ``role``, ``canDownload``,
+        ``maxAgeRating``, ``libraryIds`` and ``disabled``.
         """
         response = self.patch(f"/api/admin/users/{user_id}", json=updates)
         response.raise_for_status()
@@ -280,7 +284,7 @@ class UchiyomiClient(RestApiMixin):
         try:
             self.patch(
                 f"/api/admin/users/{user_id}",
-                json={"libraries": None if library_ids is None else list(library_ids)},
+                json={"libraryIds": None if library_ids is None else list(library_ids)},
             )
             return True
         except Exception as exc:
@@ -294,9 +298,10 @@ class UchiyomiClient(RestApiMixin):
     ) -> bool:
         """Update the member's permissions (downloads allowed or not)."""
         allow_downloads = permissions.get("allow_downloads", True)
-        perms: dict[str, Any] = {} if allow_downloads else {"canDownload": False}
         try:
-            self.patch(f"/api/admin/users/{user_id}", json={"perms": perms})
+            self.patch(
+                f"/api/admin/users/{user_id}", json={"canDownload": allow_downloads}
+            )
             return True
         except Exception as exc:
             logging.error(
