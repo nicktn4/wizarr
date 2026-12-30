@@ -272,11 +272,28 @@ class UchiyomiClient(RestApiMixin):
         """Uchiyomi has no shared "now watching" feed; the dashboard shows none."""
         return []
 
+    def active_sessions(self) -> int:
+        """Number of live sessions across accounts.
+
+        ``GET /api/admin/sessions`` needs an admin-scoped token; a 403 or
+        any other failure means "unknown", so report 0 and never raise —
+        the health card must not 500 over a stats probe.
+        """
+        try:
+            response = self.get("/api/admin/sessions")
+            body = response.json()
+            rows = body.get("content", []) if isinstance(body, dict) else body
+            return len(rows) if isinstance(rows, list) else 0
+        except Exception as exc:
+            logging.warning("Uchiyomi active sessions: %s", exc)
+            return 0
+
     def statistics(self) -> dict[str, Any]:
         """Lightweight dashboard statistics for the server card.
 
-        Built from the admin user and library lists only — no per-user or
-        per-series queries — so it stays cheap and never triggers a user sync.
+        Built from the admin user, library and session lists only — no
+        per-user or per-series queries — so it stays cheap and never
+        triggers a user sync.
         """
         stats: dict[str, Any] = {
             "library_stats": {},
@@ -299,6 +316,7 @@ class UchiyomiClient(RestApiMixin):
                 "total_users": len(users),
                 "active": active,
                 "disabled": len(users) - active,
+                "active_sessions": self.active_sessions(),
             }
         except Exception as exc:
             logging.warning("Uchiyomi statistics: users failed: %s", exc)

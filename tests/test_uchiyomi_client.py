@@ -179,3 +179,50 @@ def test_statistics_uses_total_users_key():
     stats = client.statistics()
     assert stats["user_stats"]["total_users"] == 2
     assert stats["user_stats"]["active"] == 1
+
+
+def _sessions_client(body):
+    client = _client()
+
+    def fake_get(path, **kwargs):
+        if path == "/api/admin/sessions":
+            return _Response(body)
+        return _Response({"content": []})
+
+    client.get = fake_get
+    return client
+
+
+def test_active_sessions_counts_bare_list():
+    assert _sessions_client([{"id": "s1"}, {"id": "s2"}]).active_sessions() == 2
+
+
+def test_active_sessions_counts_content_wrapper():
+    assert (
+        _sessions_client({"content": [{"id": "s1"}]}).active_sessions() == 1
+    )
+
+
+def test_active_sessions_non_list_is_zero():
+    assert _sessions_client({"unexpected": True}).active_sessions() == 0
+
+
+def test_active_sessions_failure_is_zero():
+    client = _client()
+
+    def boom(path, **kwargs):
+        raise RuntimeError("403 Forbidden")
+
+    client.get = boom
+    assert client.active_sessions() == 0
+
+
+def test_statistics_reports_active_sessions():
+    client = _sessions_client([{"id": "s1"}])
+    client.get = lambda path, **kwargs: _Response(
+        {"content": [{"id": "u1", "disabled": False}]}
+    ) if path != "/api/admin/sessions" else _Response([{"id": "s1"}])
+    client.libraries = lambda: {}
+
+    stats = client.statistics()
+    assert stats["user_stats"]["active_sessions"] == 1
