@@ -55,14 +55,16 @@ Upstream publishes `ghcr.io/wizarrrr/wizarr` (`:dev`, `:latest`,
 `wizarr-custom` branch:
 
 - `ghcr.io/nicktn4/wizarr:wizarr-custom` — latest build of this branch
+- `ghcr.io/nicktn4/wizarr:latest` — same as `wizarr-custom`; every push
+  to this branch updates it
 - `ghcr.io/nicktn4/wizarr:wizarr-custom-<short-sha>` — that exact build
 
-Use the `wizarr-custom` tag in your compose instead of
+Use the `latest` tag (or `wizarr-custom`) in your compose instead of
 `ghcr.io/wizarrrr/wizarr`:
 
 ```yaml
   wizarr:
-    image: ghcr.io/nicktn4/wizarr:wizarr-custom
+    image: ghcr.io/nicktn4/wizarr:latest
     container_name: wizarr
     networks:
       mediarrnetwork: null

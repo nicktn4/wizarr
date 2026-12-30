@@ -1,10 +1,10 @@
 # Fork image: publish this branch to GHCR as
-# ghcr.io/<owner>/wizarr:wizarr-custom (and :wizarr-custom-<sha>).
+# ghcr.io/<owner>/wizarr:wizarr-custom, :latest, and :wizarr-custom-<sha>.
 #
 # Upstream's ci.yml publishes :dev from main and release.yml publishes
 # :latest / :vYYYY.M.D from release tags. This workflow is separate so
 # the fork image is built only from wizarr-custom and never overwrites
-# upstream's tags.
+# upstream's tags. Every push to wizarr-custom updates :latest.
 name: fork-image
 
 on:
@@ -61,6 +61,7 @@ jobs:
           images: ${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=wizarr-custom
+            type=raw,value=latest
             type=sha,prefix=wizarr-custom-,format=short
 
       - name: Build & push fork image
