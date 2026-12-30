@@ -322,6 +322,27 @@ class UchiyomiClient(RestApiMixin):
             logging.warning("Uchiyomi statistics: users failed: %s", exc)
         return stats
 
+    def get_readonly_statistics(self) -> dict[str, Any]:
+        """Health-card statistics, including the live session count.
+
+        The base class hardcodes ``active_sessions: 0`` here, so the
+        card would never see the count ``statistics()`` computes.
+        """
+        try:
+            users = self._fetch_remote_users()
+        except Exception as exc:
+            logging.warning("Uchiyomi readonly statistics: users failed: %s", exc)
+            users = {}
+        return {
+            "user_stats": {
+                "total_users": len(users),
+                "active_sessions": self.active_sessions(),
+            },
+            "server_stats": {"version": "Unknown", "transcoding_sessions": 0},
+            "library_stats": {},
+            "content_stats": {},
+        }
+
     def reset_password(self, user_identifier: str, new_password: str) -> bool:
         try:
             self.patch(

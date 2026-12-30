@@ -226,3 +226,32 @@ def test_statistics_reports_active_sessions():
 
     stats = client.statistics()
     assert stats["user_stats"]["active_sessions"] == 1
+
+
+def test_get_readonly_statistics_reports_active_sessions():
+    """The health card uses get_readonly_statistics(), not statistics();
+    the base class hardcodes active_sessions to 0 there."""
+    client = _client()
+
+    def fake_get(path, **kwargs):
+        if path == "/api/admin/sessions":
+            return _Response([{"id": "s1"}, {"id": "s2"}])
+        return _Response({"content": [{"id": "u1"}, {"id": "u2"}]})
+
+    client.get = fake_get
+
+    stats = client.get_readonly_statistics()
+    assert stats["user_stats"]["total_users"] == 2
+    assert stats["user_stats"]["active_sessions"] == 2
+
+
+def test_get_readonly_statistics_users_failure_is_zero():
+    client = _client()
+
+    def boom(path, **kwargs):
+        raise RuntimeError("403 Forbidden")
+
+    client.get = boom
+    stats = client.get_readonly_statistics()
+    assert stats["user_stats"]["total_users"] == 0
+    assert stats["user_stats"]["active_sessions"] == 0
