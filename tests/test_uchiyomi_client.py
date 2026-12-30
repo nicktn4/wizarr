@@ -44,6 +44,66 @@ def _client():
     return client
 
 
+def _recent_client(home_body, libraries_body):
+    """A client whose GETs answer ``/api/home`` and ``/api/admin/libraries``."""
+    client = UchiyomiClient.__new__(UchiyomiClient)
+    client.url = "https://uchiyomi.example.com"
+    client.calls = []
+
+    def fake_get(path, **kwargs):
+        client.calls.append(("GET", path, None))
+        if path == "/api/home":
+            return _Response(home_body)
+        if path == "/api/admin/libraries":
+            return _Response(libraries_body)
+        raise AssertionError(f"unexpected GET {path}")
+
+    client.get = fake_get
+    client.generate_image_proxy_url = lambda url: f"/image-proxy?src={url}"
+    return client
+
+
+_HOME = {
+    "new": [
+        {
+            "id": "s_new",
+            "libraryId": "lib-1",
+            "name": "Newest Series",
+            "created": "2026-12-06T04:26:38.599Z",
+        },
+        {
+            "id": "s_old",
+            "libraryId": "lib-2",
+            "name": "Older Series",
+            "created": "2026-10-19T07:40:03.416Z",
+        },
+    ]
+}
+_LIBRARIES = {"content": [{"id": "lib-1", "name": "Manga"}, {"id": "lib-2", "name": "Manhwa"}]}
+
+
+def test_get_recent_items_reads_home_new_rail():
+    items = _recent_client(_HOME, _LIBRARIES).get_recent_items(limit=10)
+
+    assert [item["title"] for item in items] == ["Newest Series", "Older Series"]
+    assert items[0]["thumb"] == (
+        "/image-proxy?src=https://uchiyomi.example.com/img/series/s_new/thumb"
+    )
+
+
+def test_get_recent_items_filters_by_library_name():
+    client = _recent_client(_HOME, _LIBRARIES)
+
+    assert [item["title"] for item in client.get_recent_items(library_names={"Manhwa"})] == [
+        "Older Series"
+    ]
+
+
+def test_get_recent_items_empty_home_returns_empty_list():
+    assert _recent_client({"new": []}, _LIBRARIES).get_recent_items() == []
+    assert _recent_client({}, _LIBRARIES).get_recent_items() == []
+
+
 def test_create_user_sends_only_documented_fields():
     client = _client()
 

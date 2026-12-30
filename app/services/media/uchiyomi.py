@@ -28,6 +28,7 @@ Notes on how the admin API shapes its answers, all of which the client follows:
 
 import logging
 import re
+from collections.abc import Collection
 from typing import TYPE_CHECKING, Any
 
 import requests
@@ -41,6 +42,7 @@ from .client_base import (
     get_http_session,
     register_media_client,
 )
+from .utils import library_name_selected, newest_first
 
 if TYPE_CHECKING:
     from app.services.media.user_details import MediaUserDetails
@@ -123,6 +125,47 @@ class UchiyomiClient(RestApiMixin):
         except Exception as exc:
             logging.error("Failed to get Uchiyomi libraries with saved credentials: %s", exc)
             return {}
+
+    def get_recent_items(
+        self,
+        library_id: str | None = None,  # noqa: ARG002 — Uchiyomi keys by libraryId
+        limit: int = 10,
+        library_names: Collection[str] | None = None,
+    ) -> list[dict]:
+        """Recently added series, from the ``new`` rail of ``GET /api/home``.
+
+        The rail is newest-first by each series' ``created`` date, and a
+        series' cover is the webp at ``/img/series/{id}/thumb`` — behind
+        the API token, so it goes through the image proxy like every other
+        client. Filtering is by library *name*, so ``libraryId`` is mapped
+        through ``libraries()``.
+        """
+        try:
+            response = self.get("/api/home")
+            body = response.json()
+            series = body.get("new", []) if isinstance(body, dict) else []
+            if not isinstance(series, list):
+                return []
+        except Exception as exc:
+            logging.error("Failed to get Uchiyomi recent items: %s", exc)
+            return []
+
+        names_by_id = self.libraries()
+        items = [
+            {
+                "title": entry.get("name") or "",
+                "thumb": self.generate_image_proxy_url(
+                    f"{self.url.rstrip('/')}/img/series/{entry['id']}/thumb"
+                ),
+                "added_at": entry.get("created", ""),
+            }
+            for entry in series
+            if isinstance(entry, dict) and entry.get("id") and entry.get("name")
+            and library_name_selected(
+                names_by_id.get(str(entry.get("libraryId", ""))), library_names
+            )
+        ]
+        return newest_first(items, limit)
 
     # --- accounts ---------------------------------------------------------
 

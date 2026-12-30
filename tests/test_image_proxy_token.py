@@ -552,6 +552,7 @@ def test_token_cache_is_bounded(app):
         ("komga", {"X-API-Key": "THE-KEY"}),
         ("audiobookshelf", {"Authorization": "Bearer THE-KEY"}),
         ("romm", {"Authorization": "Basic THE-KEY"}),  # key is base64(user:pass)
+        ("uchiyomi", {"Authorization": "Bearer THE-KEY"}),
         ("navidrome", {}),  # no known auth header for this type
     ],
 )
