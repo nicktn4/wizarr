@@ -14,4 +14,4 @@ title: "{{ _('Tips for the best experience') }}"
 
 
 
-{{ widget:button url="external_url" text="_("Go to Uchiyomi") }}
+{{ widget:button url="external_url" text=_("Go to Uchiyomi") }}

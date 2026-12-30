@@ -441,6 +441,3 @@ docs-internal/
 
 # Local files of wrangler (website/)
 .wrangler/
-  
-# Local test-dependency folder for running the suite in this sandbox  
-.deps/  

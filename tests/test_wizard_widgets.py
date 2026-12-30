@@ -1,3 +1,5 @@
+import re
+
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -41,6 +43,27 @@ def test_process_widget_placeholders_passes_context_to_button_widget():
 
     assert 'href="https://jellyfin.example.com"' in html
     assert "Open Jellyfin" in html
+
+
+def test_the_uchiyomi_tips_step_renders_its_button():
+    """The bundled 99_tips.md must render, not leak raw widget syntax."""
+    content = (
+        Path(__file__).resolve().parent.parent
+        / "wizard_steps"
+        / "uchiyomi"
+        / "99_tips.md"
+    ).read_text(encoding="utf-8")
+    body = re.sub(r"^---.*?---\n?", "", content, flags=re.S)
+
+    html = process_widget_placeholders(
+        body,
+        "uchiyomi",
+        context={"external_url": "https://uchiyomi.example.com"},
+    )
+
+    assert 'href="https://uchiyomi.example.com"' in html
+    assert "Go to Uchiyomi" in html
+    assert "{{ widget" not in html
 
 
 def test_collection_widget_is_registered_and_renders_plex_posters():
