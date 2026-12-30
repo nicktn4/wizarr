@@ -553,6 +553,8 @@ def test_token_cache_is_bounded(app):
         ("audiobookshelf", {"Authorization": "Bearer THE-KEY"}),
         ("romm", {"Authorization": "Basic THE-KEY"}),  # key is base64(user:pass)
         ("uchiyomi", {"Authorization": "Bearer THE-KEY"}),
+        ("cwng", {"Authorization": "Bearer THE-KEY"}),
+        ("kavita", {"x-api-key": "THE-KEY"}),
         ("navidrome", {}),  # no known auth header for this type
     ],
 )
@@ -563,6 +565,23 @@ def test_get_server_headers_per_type(app, session, server_type, expected):
         headers = ImageProxyService.get_server_headers(server.id, server.url)
 
     assert headers == expected
+
+
+def test_get_server_params_for_kavita(app, session):
+    """Kavita's /api/Image/* routes bind an ``apiKey`` query parameter, so the
+    proxy re-signs it per fetch (like Navidrome) even though the header carries
+    the same key. Foreign origins get no credential."""
+    server = _server(session, "kavita", "http://media.internal", "THE-KEY")
+
+    with app.app_context():
+        assert ImageProxyService.get_server_params(
+            server.id, "http://media.internal/api/Image/series-cover?seriesId=1"
+        ) == {"apiKey": "THE-KEY"}
+        assert (
+            ImageProxyService.get_server_params(server.id, "http://other.internal/x.jpg")
+            == {}
+        )
+        assert ImageProxyService.get_server_params(None, server.url) == {}
 
 
 # ─── Hardening: fail-closed secret, no redirects, response-size cap ──────────

@@ -539,8 +539,12 @@ class ImageProxyService:
         server = db.session.get(MediaServer, server_id)
         headers: dict[str, str] = {}
         if server and server.api_key:
-            if server.server_type in {"audiobookshelf", "uchiyomi"}:
+            if server.server_type in {"audiobookshelf", "uchiyomi", "cwng"}:
                 headers["Authorization"] = f"Bearer {server.api_key}"
+            elif server.server_type == "kavita":
+                # The OpenAPI AuthKey scheme: covers come from /api/Image/*
+                # with the key in this header (no JWT exchange needed).
+                headers["x-api-key"] = server.api_key
             elif server.server_type == "jellyfin":
                 headers["X-MediaBrowser-Token"] = server.api_key
             elif server.server_type == "emby":
@@ -580,10 +584,11 @@ class ImageProxyService:
     ) -> dict[str, str]:
         """Return media-server auth query parameters only for that server's origin.
 
-        The Subsonic API (Navidrome) takes its credential only in the query.
-        generate_token() and the stored artwork URLs do not keep it, so sign
-        each fetch again. Each call makes a new salt, so the result is never
-        cached.
+        The Subsonic API (Navidrome) takes its credential only in the query,
+        and Kavita's ``/api/Image/*`` actions bind an ``apiKey`` parameter
+        alongside the header. generate_token() and the stored artwork URLs do
+        not keep either, so sign each fetch again. Each call makes a new salt,
+        so the result is never cached.
         """
         if not server_id or cls._canonical_origin(target_url) != cls._server_origin(
             server_id
@@ -594,7 +599,16 @@ class ImageProxyService:
         from app.models import MediaServer  # Local import to avoid circulars
 
         server = db.session.get(MediaServer, server_id)
-        if not server or server.server_type != "navidrome" or not server.api_key:
+        if not server or not server.api_key:
+            return {}
+
+        # The /api/Image/* actions declare a bound ``apiKey`` parameter that
+        # the header alone does not satisfy on some versions, so sign it
+        # again per fetch, like Navidrome's query credential.
+        if server.server_type == "kavita":
+            return {"apiKey": server.api_key}
+
+        if server.server_type != "navidrome":
             return {}
 
         from app.services.media.navidrome import NavidromeClient
