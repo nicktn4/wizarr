@@ -24,7 +24,14 @@ def _manifest() -> dict:
 
 
 def check_update_available(current_version: str) -> bool:
-    """True if a newer semantic version exists in the manifest."""
+    """True if a newer semantic version exists in the manifest.
+
+    Fork/local builds (``dev``, ``0.0.0+<sha>``) are not upstream
+    releases, so they never show an update banner — their version
+    would otherwise always compare as older than upstream.
+    """
+    if current_version == "dev" or current_version.startswith("0.0.0"):
+        return False
     latest = _manifest().get("latest_version")
     if not latest:
         return False  # can't compare

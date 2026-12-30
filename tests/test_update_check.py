@@ -46,6 +46,6 @@ def test_same_release_is_not_an_update(monkeypatch):
     assert update_check.check_update_available("2026.12.2") is False
 
 
-def test_fork_local_version_is_valid(monkeypatch):
+def test_fork_local_version_shows_no_update_banner(monkeypatch):
     _patch_manifest(monkeypatch, "2026.12.2")
-    assert update_check.check_update_available("0.0.0+529700724") is True
+    assert update_check.check_update_available("0.0.0+529700724") is False
