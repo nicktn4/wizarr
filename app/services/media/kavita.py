@@ -1,6 +1,7 @@
 import hashlib
 import logging
 import time
+from collections.abc import Collection
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlparse
 
@@ -23,6 +24,8 @@ from .utils import (
     LibraryAccessHelper,
     StandardizedPermissions,
     create_standardized_user_details,
+    library_name_selected,
+    newest_first,
 )
 
 if TYPE_CHECKING:
@@ -769,6 +772,60 @@ class KavitaClient(RestApiMixin):
             logging.error("Kavita join error", exc_info=True)
             db.session.rollback()
             return False, "An unexpected error occurred."
+
+    def get_recent_items(
+        self,
+        library_id: str | None = None,  # noqa: ARG002 — Kavita filters by name via libraries()
+        limit: int = 10,
+        library_names: Collection[str] | None = None,
+    ) -> list[dict]:
+        """Recently added series from ``POST /api/Series/recently-added-v2``.
+
+        PageNumber/PageSize go in the query; the body is a SeriesFilterV2Dto
+        with no statements (all series, newest first by ``created``). The
+        cover is ``/api/Image/series-cover`` and goes through the image proxy.
+        """
+        if not self.url:
+            return []
+        try:
+            response = self.post(
+                "/api/Series/recently-added-v2",
+                params={"PageNumber": 1, "PageSize": limit},
+                json={
+                    "id": 0,
+                    "combination": 1,  # And
+                    "entityType": 0,  # Series
+                    "limitTo": 0,
+                    "statements": [],
+                },
+            )
+            response.raise_for_status()
+            series = response.json()
+            if not isinstance(series, list):
+                return []
+        except Exception as e:
+            logging.error(f"Failed to get recent items from Kavita: {e}")
+            return []
+
+        names_by_id = self.libraries()
+        items = [
+            {
+                "title": entry.get("name") or "",
+                "thumb": self.generate_image_proxy_url(
+                    f"{self.url.rstrip('/')}/api/Image/series-cover"
+                    f"?seriesId={entry['id']}"
+                ),
+                "added_at": entry.get("created", ""),
+            }
+            for entry in series
+            if isinstance(entry, dict)
+            and entry.get("id") is not None
+            and entry.get("name")
+            and library_name_selected(
+                names_by_id.get(str(entry.get("libraryId"))), library_names
+            )
+        ]
+        return newest_first(items, limit)
 
     def now_playing(self) -> list[dict]:
         return []
