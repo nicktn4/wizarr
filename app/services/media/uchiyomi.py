@@ -296,7 +296,7 @@ class UchiyomiClient(RestApiMixin):
             users = self._fetch_remote_users()
             active = sum(1 for row in users.values() if not row.get("disabled"))
             stats["user_stats"] = {
-                "total": len(users),
+                "total_users": len(users),
                 "active": active,
                 "disabled": len(users) - active,
             }

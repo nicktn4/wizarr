@@ -159,3 +159,23 @@ def test_update_user_permissions_uses_top_level_can_download(
         "u1", {"allow_downloads": allow_downloads}
     ) is True
     assert client.calls == [("PATCH", "/api/admin/users/u1", expected)]
+
+
+def test_statistics_uses_total_users_key():
+    """The health card reads user_stats['total_users'] (client_base);
+    statistics() must not put the count under a different key."""
+    client = _client()
+    client.get = lambda path, **kwargs: _Response(
+        {
+            "content": [
+                {"id": "u1", "disabled": False},
+                {"id": "u2", "disabled": True},
+            ]
+        }
+    )
+    # libraries() goes through self.get too; keep it empty.
+    client.libraries = lambda: {}
+
+    stats = client.statistics()
+    assert stats["user_stats"]["total_users"] == 2
+    assert stats["user_stats"]["active"] == 1
