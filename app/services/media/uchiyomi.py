@@ -14,12 +14,12 @@ Notes on how the admin API shapes its answers, all of which the client follows:
   collects a username and password only (``needs_email = False``).
 - Passwords need at least 8 characters and no special characters
   (``password_needs_special = False``).
-- Library access on PATCH ``{"libraries": …}`` has three states: ``null`` means
+- Library access on PATCH ``{"libraryIds": …}`` has three states: ``null`` means
   every library (including future ones), ``[]`` means none, and a list means
   exactly those ids. A member with no grants at all therefore has to get the
   explicit empty list — writing "no rows" would read as "every library".
-- Downloads are denied with ``{"perms": {"canDownload": false}}``; any other
-  ``perms`` object allows them.
+- Downloads are denied with the top-level ``canDownload`` PATCH field; the
+  account row carries it under ``perms.canDownload``.
 - Disabling is real: PATCH ``{"disabled": true}`` suspends the account and
   kicks out its sessions, and ``false`` reverses it. The answer is the updated
   account row, which carries the ``disabled`` field, so the change is confirmed
