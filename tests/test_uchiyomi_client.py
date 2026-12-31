@@ -255,3 +255,33 @@ def test_get_readonly_statistics_users_failure_is_zero():
     stats = client.get_readonly_statistics()
     assert stats["user_stats"]["total_users"] == 0
     assert stats["user_stats"]["active_sessions"] == 0
+
+
+def test_delete_user_confirms_gone_after_delete():
+    client = _client()
+    calls = []
+    state = {"u1": {"id": "u1", "role": "user"}}
+
+    def fake_get(path, **kwargs):
+        return _Response({"content": list(state.values())})
+
+    def fake_delete(path):
+        calls.append(path)
+        state.pop("u1", None)
+        return _Response({})
+
+    client.get = fake_get
+    client.delete = fake_delete
+    client._do_join = lambda *a, **k: None
+    client.delete_user("u1")
+    assert calls == ["/api/admin/users/u1"]
+
+
+def test_delete_user_raises_when_still_listed():
+    client = _client()
+    client.get = lambda path, **kwargs: _Response(
+        {"content": [{"id": "u1", "role": "user"}]}
+    )
+    client.delete = lambda path: _Response({})
+    with pytest.raises(Exception):
+        client.delete_user("u1")

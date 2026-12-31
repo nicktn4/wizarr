@@ -225,19 +225,33 @@ class AudiobookshelfClient(RestApiMixin):
         return newest_first(items, limit)
 
     def _library_recent_items(self, library_id: str) -> list[dict]:
-        """Return the items of the "newest items" shelf of one library."""
+        """Return the items of the newest/recent shelf of one library.
+
+        Audiobookshelf's personalized shelves vary by version and locale
+        (``newestItems``, "Newest", "Recently Added"), so any shelf whose
+        category or label mentions recent/new counts. When none match, the
+        first shelf with entities is used rather than showing nothing.
+        """
         try:
             response = self.get(
                 f"{self.API_PREFIX}/libraries/{library_id}/personalized"
             )
             response.raise_for_status()
             shelves = response.json()
-
+            if not isinstance(shelves, list):
+                return []
             for shelf in shelves:
-                if (
-                    shelf.get("category") == "newestItems"
-                    or "recent" in shelf.get("label", "").lower()
-                ):
+                if not isinstance(shelf, dict):
+                    continue
+                category = str(shelf.get("category", "")).lower()
+                label = str(shelf.get("label", "")).lower()
+                if "recent" in category or "recent" in label or "new" in category or "new" in label:
+                    entities = shelf.get("entities", [])
+                    items = [item for item in map(self._recent_item, entities) if item]
+                    if items:
+                        return items
+            for shelf in shelves:
+                if isinstance(shelf, dict):
                     entities = shelf.get("entities", [])
                     items = [item for item in map(self._recent_item, entities) if item]
                     if items:

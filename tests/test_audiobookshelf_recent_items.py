@@ -55,3 +55,69 @@ def test_do_join_uses_identity_linking_helper():
     source = inspect.getsource(audiobookshelf.AudiobookshelfClient._do_join)
     assert "_create_user_with_identity_linking" in source
     assert "self.store_joined_user(" not in source
+
+
+def _personalized_client(shelves):
+    client = AudiobookshelfClient.__new__(AudiobookshelfClient)
+    client.API_PREFIX = "/api"
+    client.url = "http://abs.local"
+
+    class _Resp:
+        def __init__(self, body):
+            self._body = body
+
+        def json(self):
+            return self._body
+
+        def raise_for_status(self):
+            return None
+
+    client.get = lambda path, **kwargs: _Resp(shelves)
+    client.generate_image_proxy_url = lambda url: url
+    return client
+
+
+def _entity(title):
+    return {
+        "id": title,
+        "mediaType": "book",
+        "media": {"coverPath": "/covers/x.jpg", "metadata": {"title": title}},
+        "addedAt": 1700000000000,
+    }
+
+
+def test_recent_items_accepts_new_label_shelf():
+    client = _personalized_client(
+        [{"category": "newest", "label": "Newest Items", "entities": [_entity("A")]}]
+    )
+    assert [item["title"] for item in client._library_recent_items("lib1")] == ["A"]
+
+
+def test_recent_items_accepts_recently_added_label():
+    client = _personalized_client(
+        [
+            {
+                "category": "continueListening",
+                "label": "Continue Listening",
+                "entities": [_entity("B")],
+            },
+            {
+                "category": "newestItems",
+                "label": "Recently Added",
+                "entities": [_entity("C")],
+            },
+        ]
+    )
+    assert [item["title"] for item in client._library_recent_items("lib1")] == ["C"]
+
+
+def test_recent_items_falls_back_to_first_shelf_with_entities():
+    client = _personalized_client(
+        [{"category": "popular", "label": "Popular", "entities": [_entity("D")]}]
+    )
+    assert [item["title"] for item in client._library_recent_items("lib1")] == ["D"]
+
+
+def test_recent_items_non_list_response_is_empty():
+    client = _personalized_client({"unexpected": True})
+    assert client._library_recent_items("lib1") == []

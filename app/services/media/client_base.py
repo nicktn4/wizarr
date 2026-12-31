@@ -681,28 +681,20 @@ class MediaClient(ABC):
 
             invitation = Invitation.query.filter_by(code=code).first()
 
-            if invitation:
-                if invitation.max_people:
-                    # Only the accounts that this person got from this invitation.
-                    from app.services.invites import accounts_of_guest
+            if invitation and not invitation.max_people:
+                identity = self._join_identity(invitation, email, user_kwargs)
+                if identity is not None:
+                    user_kwargs["identity_id"] = identity.id
+            elif invitation and invitation.max_people:
+                # Only the accounts that this person got from this invitation.
+                from app.services.invites import accounts_of_guest
 
-                    existing_user = User.query.filter(
-                        User.id.in_(accounts_of_guest(invitation)),
-                        User.identity_id.is_not(None),
-                    ).first()
-                    if existing_user:
-                        user_kwargs["identity_id"] = existing_user.identity_id
-                elif not invitation.unlimited:
-                    # LIMITED invites: Always link users with same code (same person across servers)
-                    existing_user = User.query.filter_by(code=code).first()
-                    if existing_user and existing_user.identity_id:
-                        user_kwargs["identity_id"] = existing_user.identity_id
-                # UNLIMITED invites: Only link if same email (same person across servers)
-                # Different emails = different people, should remain separate
-                elif email and EMAIL_RE.fullmatch(email):
-                    existing_user = User.query.filter_by(code=code, email=email).first()
-                    if existing_user and existing_user.identity_id:
-                        user_kwargs["identity_id"] = existing_user.identity_id
+                existing_user = User.query.filter(
+                    User.id.in_(accounts_of_guest(invitation)),
+                    User.identity_id.is_not(None),
+                ).first()
+                if existing_user:
+                    user_kwargs["identity_id"] = existing_user.identity_id
 
         # Clean up any expired user records for this email address
         if email:
@@ -711,6 +703,55 @@ class MediaClient(ABC):
             cleanup_expired_user_by_email(email)
 
         return self.store_joined_user(user_kwargs)
+
+    def _join_identity(self, invitation, email, user_kwargs):
+        """Return the identity a new account from *invitation* joins.
+
+        Limited invites: one identity per invitation code. Unlimited
+        invites: one per (code, email) - different emails are different
+        people and never share an identity. Returns None when no identity
+        should be assigned (that is, a caller that already set one).
+        """
+        from app.models import Identity
+
+        code = user_kwargs.get("code", "")
+        if not invitation.unlimited:
+            existing = User.query.filter_by(code=code).first()
+            if existing and existing.identity_id:
+                return existing.identity
+            # The pre-created identity for this invitation, if one exists.
+            identity = Identity.query.filter_by(
+                primary_username=user_kwargs.get("username") or None,
+                primary_email=email if email and "@" in email else None,
+            ).first()
+            if identity:
+                return identity
+            identity = Identity(
+                primary_username=user_kwargs.get("username") or None,
+                primary_email=email if email and "@" in email else None,
+            )
+            db.session.add(identity)
+            db.session.flush()
+            return identity
+
+        if email and EMAIL_RE.fullmatch(email):
+            existing = User.query.filter_by(code=code, email=email).first()
+            if existing and existing.identity_id:
+                return existing.identity
+            identity = Identity.query.filter_by(
+                primary_email=email,
+            ).first()
+            if identity:
+                return identity
+            identity = Identity(
+                primary_email=email,
+                primary_username=user_kwargs.get("username") or None,
+            )
+            db.session.add(identity)
+            db.session.flush()
+            return identity
+
+        return None
 
     @abstractmethod
     def libraries(self):

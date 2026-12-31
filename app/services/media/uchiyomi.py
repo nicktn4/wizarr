@@ -250,9 +250,27 @@ class UchiyomiClient(RestApiMixin):
             return False
 
     def delete_user(self, user_id: str) -> None:
-        """Delete the account, or raise when the server does not confirm it."""
+        """Delete the account, or raise when the server does not confirm it.
+
+        Uchiyomi's DELETE answers 204 No Content, so the generic
+        ``_delete_account`` check (which needs a body to confirm state)
+        cannot work here. Instead: refuse to delete an administrator,
+        send the DELETE, then re-fetch the user list and confirm the
+        account is gone — the same confirmation the base class does,
+        adapted to an empty success response.
+        """
         try:
-            self._delete_account(f"/api/admin/users/{user_id}", user_id)
+            account = self._fetch_remote_users().get(str(user_id))
+            if account is not None and self._is_administrator(account):
+                raise Exception(
+                    f"Wizarr does not delete the account '{user_id}': "
+                    "it is an administrator of the server"
+                )
+            self.delete(f"/api/admin/users/{user_id}")
+            if str(user_id) in self._fetch_remote_users():
+                raise Exception(
+                    f"The server did not confirm that it removed the account '{user_id}'"
+                )
         except Exception as exc:
             logging.error("Uchiyomi: failed to delete user %s – %s", user_id, exc)
             raise
