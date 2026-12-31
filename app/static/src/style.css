@@ -327,16 +327,17 @@
   .dot {
     @apply inline-block size-2 shrink-0 rounded-full bg-fg-subtle;
   }
-  /* Role badges: icon-only Admin / Member pills for a server account.
-     Admin is filled with the brand accent; Member is a ringed surface. */
+  /* Role badges: icon-only Admin / Member rounded squares for a
+     server account. Admin is filled with the brand accent; Member is
+     filled blue, so both read by colour as well as by icon. */
   .role-badge {
-    @apply inline-flex size-7 shrink-0 items-center justify-center rounded-full shadow-sm ring-1 ring-inset;
+    @apply inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] shadow-sm ring-1 ring-inset;
   }
   .role-badge--admin {
     @apply bg-accent-fill text-on-accent ring-accent-fill-hover;
   }
   .role-badge--member {
-    @apply bg-surface-3 text-fg ring-line;
+    @apply bg-blue-600 text-white ring-blue-700;
   }
 
   .card {
