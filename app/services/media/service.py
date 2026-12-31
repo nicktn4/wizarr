@@ -337,6 +337,47 @@ def list_users_for_server(server: MediaServer):
     return users
 
 
+def refresh_admin_flags(server: MediaServer | None = None) -> bool:
+    """Refresh only the ``is_admin`` flag of stored accounts from the live
+    user list.
+
+    The Members list shows Admin / Member badges from the stored flag,
+    but a full sync is throttled to once per five minutes. Promoting an
+    account on the server therefore looked broken until the next sync
+    or a manual Sync click. This reads the same user list the delete
+    protection uses, and updates nothing else: no pruning, no
+    permission or library changes. A server that cannot answer, or a
+    client with no live admin check, keeps the stored flag.
+
+    Returns True when at least one stored flag changed.
+    """
+    servers = [server] if server is not None else db.session.query(MediaServer).all()
+    changed = False
+    for srv in servers:
+        try:
+            client_base = get_client_for_media_server(srv)
+            remote = client_base._fetch_remote_users()
+        except Exception as exc:
+            logging.warning("Admin flag refresh failed for %s: %s", srv.name, exc)
+            continue
+        for user in User.query.filter_by(server_id=srv.id).all():
+            account = remote.get(getattr(user, client_base._user_key, None))
+            if account is None:
+                continue
+            try:
+                is_admin = client_base._is_administrator(account)
+            except (NotImplementedError, AttributeError):
+                # CWNG, Navidrome and Plex have no _is_administrator; their
+                # stored flag comes from sync, not from a live check.
+                continue
+            if user.is_admin is not is_admin:
+                user.is_admin = is_admin
+                changed = True
+    if changed:
+        db.session.commit()
+    return changed
+
+
 def delete_user(
     db_id: int, *, commit: bool = True, require_remote: bool = False
 ) -> bool:

@@ -1886,6 +1886,7 @@ def sync_users():
     only when a sync ran, so the table does not render again when nothing
     changed.
     """
+    from app.services.media import service as media_service
     from app.services.media.service import sync_users as sync_media_users
 
     force = request.values.get("force", "").lower() in ("1", "true", "yes", "on")
@@ -1895,8 +1896,11 @@ def sync_users():
         if server_id:
             srv = db.session.get(MediaServer, int(server_id))
             synced = bool(srv) and sync_media_users(srv, force=force)
+            if srv:
+                synced = synced or media_service.refresh_admin_flags(srv)
         else:
             synced = sync_media_users(force=force)
+            synced = synced or media_service.refresh_admin_flags()
 
         response = Response("", status=200)
         if synced:
