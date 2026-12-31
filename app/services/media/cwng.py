@@ -109,11 +109,12 @@ class CwngClient(RestApiMixin):
         kwargs.setdefault("token_key", "api_key")
         super().__init__(*args, **kwargs)
 
-    def _headers(self) -> dict[str, str]:
+    def _headers(self, method: str | None = None) -> dict[str, str]:
         headers: dict[str, str] = {
             "Accept": "application/json",
-            "Content-Type": "application/json",
         }
+        if method and method.upper() in {"POST", "PUT", "PATCH"}:
+            headers["Content-Type"] = "application/json"
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
         return headers

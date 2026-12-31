@@ -1619,7 +1619,7 @@ class NavidromeClient(RestApiMixin):
                 "error": str(e),
             }
 
-    def _headers(self) -> dict[str, str]:
+    def _headers(self, method: str | None = None) -> dict[str, str]:
         """Return default headers for requests."""
         return {
             "Accept": "application/json",

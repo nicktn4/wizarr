@@ -141,8 +141,10 @@ class KavitaClient(RestApiMixin):
 
     # RestApiMixin overrides -------------------------------------------
 
-    def _headers(self) -> dict[str, str]:
-        headers = {"Content-Type": "application/json"}
+    def _headers(self, method: str | None = None) -> dict[str, str]:
+        headers = {}
+        if method and method.upper() in {"POST", "PUT", "PATCH"}:
+            headers["Content-Type"] = "application/json"
 
         jwt_token = self._get_cached_token()
         if not jwt_token:

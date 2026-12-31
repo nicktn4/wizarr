@@ -73,8 +73,13 @@ class UchiyomiClient(RestApiMixin):
         kwargs.setdefault("token_key", "api_key")
         super().__init__(*args, **kwargs)
 
-    def _headers(self) -> dict[str, str]:
-        headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    def _headers(self, method: str | None = None) -> dict[str, str]:
+        # Content-Type only when a body is sent: Uchiyomi rejects a
+        # bodiless DELETE that declares application/json with a 400
+        # ("Body cannot be empty when content-type is set").
+        headers = {"Accept": "application/json"}
+        if method and method.upper() in {"POST", "PUT", "PATCH"}:
+            headers["Content-Type"] = "application/json"
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
         return headers

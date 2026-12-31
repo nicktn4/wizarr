@@ -324,3 +324,14 @@ def test_delete_user_409_raises_not_confirmed():
     client.delete = fake_delete
     with pytest.raises(NotConfirmedError):
         client.delete_user("u1")
+
+
+def test_headers_content_type_only_with_body():
+    client = _client()
+    client.token = "uy_test"
+    delete_headers = client._headers("DELETE")
+    assert "Content-Type" not in delete_headers
+    assert delete_headers["Authorization"] == "Bearer uy_test"
+    assert client._headers("GET").get("Content-Type") is None
+    assert client._headers("POST")["Content-Type"] == "application/json"
+    assert client._headers("PATCH")["Content-Type"] == "application/json"

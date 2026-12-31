@@ -89,7 +89,7 @@ class RommClient(RestApiMixin):
         kwargs.setdefault("token_key", "api_key")
         super().__init__(*args, **kwargs)
 
-    def _headers(self) -> dict[str, str]:  # type: ignore
+    def _headers(self, method: str | None = None) -> dict[str, str]:  # type: ignore
         headers: dict[str, str] = {"Accept": "application/json"}
         if self.token:
             headers["Authorization"] = f"Basic {self.token}"

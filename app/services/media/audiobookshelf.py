@@ -1296,12 +1296,13 @@ class AudiobookshelfClient(RestApiMixin):
 
     # RestApiMixin overrides -------------------------------------------------
 
-    def _headers(self) -> dict[str, str]:  # type: ignore
+    def _headers(self, method: str | None = None) -> dict[str, str]:  # type: ignore
         """Return default headers including Authorization if a token is set."""
         headers: dict[str, str] = {
             "Accept": "application/json",
-            "Content-Type": "application/json",
         }
+        if method and method.upper() in {"POST", "PUT", "PATCH"}:
+            headers["Content-Type"] = "application/json"
         if getattr(self, "token", None):
             headers["Authorization"] = f"Bearer {self.token}"
         return headers

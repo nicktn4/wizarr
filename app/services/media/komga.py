@@ -41,7 +41,7 @@ class KomgaClient(RestApiMixin):
         kwargs.setdefault("token_key", "api_key")
         super().__init__(*args, **kwargs)
 
-    def _headers(self) -> dict[str, str]:
+    def _headers(self, method: str | None = None) -> dict[str, str]:
         headers = {"Accept": "application/json"}
         if self.token:
             headers["X-API-Key"] = self.token

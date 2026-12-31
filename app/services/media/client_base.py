@@ -1213,7 +1213,7 @@ class RestApiMixin(MediaClient):
     # Customisation hooks
     # ------------------------------------------------------------------
 
-    def _headers(self) -> dict[str, str]:
+    def _headers(self, method: str | None = None) -> dict[str, str]:
         """Return default headers for every request (override as needed)."""
         return {
             "Accept": "application/json",
@@ -1249,7 +1249,7 @@ class RestApiMixin(MediaClient):
         try:
             # Some clients get an auth token in _headers(). Count a failure
             # there as a remote error too.
-            headers = {**self._headers(), **kwargs.pop("headers", {})}
+            headers = {**self._headers(method), **kwargs.pop("headers", {})}
             response = get_http_session().request(
                 method, url, headers=headers, timeout=timeout, **kwargs
             )

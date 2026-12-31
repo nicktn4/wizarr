@@ -56,7 +56,7 @@ class DropClient(RestApiMixin):
         kwargs.setdefault("token_key", "api_key")
         super().__init__(*args, **kwargs)
 
-    def _headers(self) -> dict[str, str]:
+    def _headers(self, method: str | None = None) -> dict[str, str]:
         """Return authentication headers for Drop API requests."""
         headers: dict[str, str] = {"Accept": "application/json"}
         if self.token:
