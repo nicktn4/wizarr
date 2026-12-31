@@ -204,14 +204,19 @@ class AudiobookshelfClient(RestApiMixin):
         Each library gives the items of its "newest items" shelf. The result
         is the newest *limit* items of all the libraries together, so one
         library cannot fill the list.
+
+        An empty ``library_names`` set (Wizarr has a library list but none
+        enabled) must not hide everything — like ``None`` it means no
+        filter, so every library is used, matching Jellyfin and Kavita.
         """
         if library_id:
             library_ids = [library_id]
         else:
+            selected = library_names or None
             library_ids = [
                 lib_id
                 for lib_id, name in self.libraries().items()
-                if library_name_selected(name, library_names)
+                if library_name_selected(name, selected)
             ]
 
         items: list[dict] = []
@@ -800,8 +805,9 @@ class AudiobookshelfClient(RestApiMixin):
                 else None
             )
 
-            # Store locally
-            self.store_joined_user(
+            # Store locally, linked to the other servers' accounts of
+            # this invite (identity linking), like every other client.
+            self._create_user_with_identity_linking(
                 {
                     "token": user_id,
                     "username": username,
