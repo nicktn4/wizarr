@@ -86,6 +86,8 @@ def test_members_list_shows_admin_and_member_badges(app, admin_client):
     # not as visible text.
     assert 'title="Admin"' in body
     assert 'title="Member"' in body
+    assert "role-badge--admin" in body
+    assert "role-badge--member" in body
 
 
 def test_bulk_delete_keeps_admin_account_and_removes_the_member(session, monkeypatch):

@@ -12,10 +12,10 @@
    for an administrator, a person for a member. The word stays in
    the title and aria-label, not on screen. #}
 {% macro role_badge(is_admin) -%}
-  <span class="badge {{ _tones['accent' if is_admin else 'neutral'][0] }} size-6 justify-center px-0"
+  <span class="role-badge {{ 'role-badge--admin' if is_admin else 'role-badge--member' }}"
         title="{{ _('Admin') if is_admin else _('Member') }}"
         aria-label="{{ _('Admin') if is_admin else _('Member') }}">
-    {{ icon("shield-check" if is_admin else "user", "size-3.5") }}
+    {{ icon("shield-check" if is_admin else "user", "size-4") }}
   </span>
 {%- endmacro %}
 {# The state of an invitation. status comes from the /invite/table route:
