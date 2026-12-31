@@ -285,3 +285,42 @@ def test_delete_user_raises_when_still_listed():
     client.delete = lambda path: _Response({})
     with pytest.raises(Exception):
         client.delete_user("u1")
+
+
+def test_delete_user_404_means_already_gone():
+    import requests as _requests
+
+    client = _client()
+    client.get = lambda path, **kwargs: _Response(
+        {"content": [{"id": "u1", "role": "user"}]}
+    )
+
+    def fake_delete(path):
+        response = _requests.Response()
+        response.status_code = 404
+        raise _requests.HTTPError(response=response)
+
+    client.delete = fake_delete
+    client.account_was_gone = False
+    client.delete_user("u1")
+    assert client.account_was_gone is True
+
+
+def test_delete_user_409_raises_not_confirmed():
+    import requests as _requests
+
+    from app.services.media.client_base import NotConfirmedError
+
+    client = _client()
+    client.get = lambda path, **kwargs: _Response(
+        {"content": [{"id": "u1", "role": "user"}]}
+    )
+
+    def fake_delete(path):
+        response = _requests.Response()
+        response.status_code = 409
+        raise _requests.HTTPError(response=response)
+
+    client.delete = fake_delete
+    with pytest.raises(NotConfirmedError):
+        client.delete_user("u1")
