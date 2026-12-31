@@ -687,8 +687,8 @@ class KavitaClient(RestApiMixin):
         roles = remote_user.get("roles")
         if isinstance(roles, list):
             user.allow_downloads = not DOWNLOAD_ROLES.isdisjoint(roles)
+            user.is_admin = "Admin" in roles
         user.allow_live_tv = False
-        user.is_admin = False
 
     # --- helpers -----------------------------------------------------
 

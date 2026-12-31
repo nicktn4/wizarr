@@ -304,8 +304,9 @@ class AudiobookshelfClient(RestApiMixin):
         permissions = abs_user.get("permissions", {}) or {}
         user_type = abs_user.get("type", "user")
 
-        # Admin or guest type
-        is_admin = user_type == "admin"
+        # Root is the account ABS itself creates; it counts as admin
+        # for delete protection, so the stored flag must agree.
+        is_admin = user_type in ("root", "admin")
         allow_downloads = (
             permissions.get("download", True) if user_type != "guest" else False
         )

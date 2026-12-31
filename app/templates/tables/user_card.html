@@ -65,6 +65,7 @@
             {% for acct in accs %}
               {% if acct.server %}
                 {{ server_chip(acct.server.server_type, acct.server.name) }}
+                {% if acct.is_admin %}{{ badge(_("Admin"), "accent", dot=False) }}{% else %}{{ badge(_("Member"), "neutral", dot=False) }}{% endif %}
               {% else %}
                 <span class="chip">{{ _("Local") }}</span>
               {% endif %}

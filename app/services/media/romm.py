@@ -231,7 +231,8 @@ class RommClient(RestApiMixin):
         # RomM doesn't have specific download/live TV policies
         user.allow_downloads = True  # Default for gaming apps
         user.allow_live_tv = False  # RomM doesn't have Live TV
-        user.is_admin = False  # Would need API call to determine
+        # The role arrives with the account; agree with _is_administrator.
+        user.is_admin = str(remote_user.get("role") or "").lower() == "admin"
 
     # ------------------------------------------------------------------
     # Un-implemented mutating operations
