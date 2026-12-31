@@ -1137,13 +1137,34 @@ def _kept_account(user: User, reason: str = "") -> _KeptAccount:
     )
 
 
-def _delete_accounts(user_ids: list[int]) -> tuple[int, list[_KeptAccount]]:
+def _delete_accounts(
+    user_ids: list[int], *, expand_identity: bool = False
+) -> tuple[int, list[_KeptAccount]]:
     """Delete accounts, each one only once its server confirms.
 
     A server that cannot be reached or refuses the delete keeps the Wizarr row,
     so the account can be found and removed on the next try. Returns the number
     of removed accounts, and each account that was not removed.
+
+    With ``expand_identity`` a posted id stands for the whole person: the
+    accounts sharing its identity are deleted as well. The Members table
+    renders one checkbox per person, so a bulk delete from it must remove
+    every server account of that person in one go.
     """
+    if expand_identity:
+        expanded: list[int] = []
+        for uid in user_ids:
+            user = db.session.get(User, uid)
+            if user is not None and user.identity_id:
+                for account in User.query.filter_by(
+                    identity_id=user.identity_id
+                ).order_by(User.id):
+                    if account.id not in expanded:
+                        expanded.append(account.id)
+            elif uid not in expanded:
+                expanded.append(uid)
+        user_ids = expanded
+
     removed = 0
     kept: list[_KeptAccount] = []
     # server id: reason. A try can take the full timeout, so ask a server that
@@ -1224,7 +1245,11 @@ def _posted_ids(field: str) -> list[int]:
 @admin_bp.post("/users/bulk-delete")
 @login_required
 def bulk_delete_users():
-    removed, kept = _delete_accounts(_posted_ids("uids"))
+    # The Members table posts one id per person (the primary account), so
+    # expand to every account of the person before deleting.
+    removed, kept = _delete_accounts(
+        _posted_ids("uids"), expand_identity=True
+    )
     if kept:
         return _delete_failed_response(
             kept,
