@@ -82,8 +82,10 @@ def test_members_list_shows_admin_and_member_badges(app, admin_client):
         db.session.commit()
 
     body = admin_client.get("/users/table").data.decode()
-    assert "Admin" in body
-    assert "Member" in body
+    # Icon-only badges: the words live in the tooltip / aria-label,
+    # not as visible text.
+    assert 'title="Admin"' in body
+    assert 'title="Member"' in body
 
 
 def test_bulk_delete_keeps_admin_account_and_removes_the_member(session, monkeypatch):

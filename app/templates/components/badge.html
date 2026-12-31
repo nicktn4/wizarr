@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 {# Status badges: a pill with a dot (docs/ui-conventions.md).
    tone: "neutral", "success", "warning", "danger" or "accent". #}
 {% set _tones = {'neutral': ('bg-surface-3 text-fg-muted', 'bg-fg-subtle'), 'success': ('bg-success-soft text-success', 'bg-success-dot'), 'warning': ('bg-warning-soft text-warning', 'bg-warning-dot'), 'danger': ('bg-danger-soft text-danger', 'bg-danger'), 'accent': ('bg-accent-soft text-accent-text', 'bg-accent')} %}
@@ -5,6 +6,16 @@
   <span class="badge {{ _tones[tone][0] }}" {{ attrs|xmlattr }}>
     {% if dot %}<span class="dot {{ _tones[tone][1] }}" aria-hidden="true"></span>{% endif %}
     {{ label }}
+  </span>
+{%- endmacro %}
+{# Icon-only Admin / Member badge for a server account: a shield
+   for an administrator, a person for a member. The word stays in
+   the title and aria-label, not on screen. #}
+{% macro role_badge(is_admin) -%}
+  <span class="badge {{ _tones['accent' if is_admin else 'neutral'][0] }} size-6 justify-center px-0"
+        title="{{ _('Admin') if is_admin else _('Member') }}"
+        aria-label="{{ _('Admin') if is_admin else _('Member') }}">
+    {{ icon("shield-check" if is_admin else "user", "size-3.5") }}
   </span>
 {%- endmacro %}
 {# The state of an invitation. status comes from the /invite/table route:

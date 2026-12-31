@@ -1,7 +1,7 @@
 {#- The members table of People (GET /users/table): one row for each person
     (the accounts of one identity are one row). The page listeners are in
     js/pages/people.js, so a render adds no listeners. -#}
-{% from "components/badge.html" import badge %}
+{% from "components/badge.html" import badge, role_badge %}
 {% from "components/icon.html" import icon %}
 {% from "components/table.html" import cell, empty_row, row, table %}
 {% from "admin/_macros.html" import avatar, server_chip, server_logo %}
@@ -65,7 +65,7 @@
             {% for acct in accs %}
               {% if acct.server %}
                 {{ server_chip(acct.server.server_type, acct.server.name) }}
-                {% if acct.is_admin %}{{ badge(_("Admin"), "accent", dot=False) }}{% else %}{{ badge(_("Member"), "neutral", dot=False) }}{% endif %}
+                {{ role_badge(acct.is_admin) }}
               {% else %}
                 <span class="chip">{{ _("Local") }}</span>
               {% endif %}
